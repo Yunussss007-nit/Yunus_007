@@ -1,0 +1,125 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Authenticated player's game progress, unlocked weapons, upgrades, grenade stash, and combat record.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the account owner.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "playerName": {
+          "type": "string",
+          "description": "Operator display callsign.",
+          "minLength": 1,
+          "maxLength": 18
+        },
+        "authType": {
+          "type": "string",
+          "description": "Authentication method used for this profile.",
+          "enum": ["google", "email", "guest"]
+        },
+        "guestId": {
+          "type": "string",
+          "description": "Guest identifier tag when playing with Guest ID.",
+          "maxLength": 24
+        },
+        "coins": {
+          "type": "integer",
+          "description": "Earned coins for buying weapons, upgrades, and grenades."
+        },
+        "tokens": {
+          "type": "integer",
+          "description": "Earned drone combat tokens."
+        },
+        "unlockedGuns": {
+          "type": "array",
+          "description": "List of unlocked weapon IDs."
+        },
+        "selectedGun": {
+          "type": "string",
+          "description": "Equipped primary weapon ID.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "secondaryGun": {
+          "type": "string",
+          "description": "Equipped secondary weapon ID.",
+          "minLength": 2,
+          "maxLength": 20
+        },
+        "stats": {
+          "type": "object",
+          "description": "Per-weapon upgrade bonuses (dmgBonus, ammoBonus, stabilityBonus)."
+        },
+        "attachments": {
+          "type": "object",
+          "description": "Per-weapon equipped tactical attachments."
+        },
+        "grenades": {
+          "type": "object",
+          "description": "Owned tactical grenade inventory (frag, smoke, stun, landmine)."
+        },
+        "wins": {
+          "type": "integer",
+          "description": "Total career wins / wave clears."
+        },
+        "matches": {
+          "type": "integer",
+          "description": "Total matches played."
+        },
+        "dronesDestroyed": {
+          "type": "integer",
+          "description": "Total enemy drones eliminated."
+        },
+        "lastSupplyClaimDate": {
+          "type": "string",
+          "description": "ISO date string (YYYY-MM-DD) of last daily supply claim or empty string.",
+          "maxLength": 16
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "playerName",
+        "authType",
+        "guestId",
+        "coins",
+        "tokens",
+        "unlockedGuns",
+        "selectedGun",
+        "secondaryGun",
+        "stats",
+        "attachments",
+        "grenades",
+        "wins",
+        "matches",
+        "dronesDestroyed",
+        "lastSupplyClaimDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/players/{playerId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Owner-isolated gameplay progression and inventory for each authenticated player (Google, Email/Password, or Guest ID)."
+    }
+  }
+}

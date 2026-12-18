@@ -1,0 +1,6 @@
+{
+  "name": "Neon Tag",
+  "description": "Mobile-first AR laser blaster tag game with custom blasters, upgrades, AI bot battles, and real-time multiplayer rooms.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,169 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // 3. Validation Blueprint for PlayerProfile
+    function isValidGrenades(g) {
+      return g is map
+        && g.keys().hasAll(['frag', 'smoke', 'stun', 'landmine'])
+        && g.keys().hasOnly(['frag', 'smoke', 'stun', 'landmine'])
+        && g.frag is int && g.frag >= 0 && g.frag <= 999
+        && g.smoke is int && g.smoke >= 0 && g.smoke <= 999
+        && g.stun is int && g.stun >= 0 && g.stun <= 999
+        && g.landmine is int && g.landmine >= 0 && g.landmine <= 999;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'playerName',
+          'authType',
+          'guestId',
+          'coins',
+          'tokens',
+          'unlockedGuns',
+          'selectedGun',
+          'secondaryGun',
+          'stats',
+          'attachments',
+          'grenades',
+          'wins',
+          'matches',
+          'dronesDestroyed',
+          'lastSupplyClaimDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'playerName',
+          'authType',
+          'guestId',
+          'coins',
+          'tokens',
+          'unlockedGuns',
+          'selectedGun',
+          'secondaryGun',
+          'stats',
+          'attachments',
+          'grenades',
+          'wins',
+          'matches',
+          'dronesDestroyed',
+          'lastSupplyClaimDate',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.playerName is string
+        && data.playerName.size() >= 1
+        && data.playerName.size() <= 18
+        && data.authType is string
+        && data.authType in ['google', 'email', 'guest']
+        && data.guestId is string
+        && data.guestId.size() <= 24
+        && data.coins is int
+        && data.coins >= 0
+        && data.coins <= 10000000
+        && data.tokens is int
+        && data.tokens >= 0
+        && data.tokens <= 10000000
+        && data.unlockedGuns is list
+        && data.unlockedGuns.size() >= 1
+        && data.unlockedGuns.size() <= 30
+        && data.unlockedGuns[0] is string
+        && data.unlockedGuns[0].size() <= 20
+        && data.selectedGun is string
+        && data.selectedGun.size() >= 2
+        && data.selectedGun.size() <= 20
+        && data.secondaryGun is string
+        && data.secondaryGun.size() >= 2
+        && data.secondaryGun.size() <= 20
+        && data.stats is map
+        && data.stats.size() <= 30
+        && data.attachments is map
+        && data.attachments.size() <= 30
+        && isValidGrenades(data.grenades)
+        && data.wins is int
+        && data.wins >= 0
+        && data.wins <= 1000000
+        && data.matches is int
+        && data.matches >= 0
+        && data.matches <= 1000000
+        && data.dronesDestroyed is int
+        && data.dronesDestroyed >= 0
+        && data.dronesDestroyed <= 1000000
+        && data.lastSupplyClaimDate is string
+        && data.lastSupplyClaimDate.size() <= 16
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. Player Profiles Collection (Owner-Only Isolation, Google / Email / Guest)
+    match /players/{playerId} {
+      allow get: if isValidId(playerId) && isOwner(playerId);
+      allow list: if false;
+
+      allow create: if isValidId(playerId)
+        && isOwner(playerId)
+        && isValidPlayerProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(playerId)
+        && isOwner(playerId)
+        && isValidPlayerProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'playerName',
+          'authType',
+          'guestId',
+          'coins',
+          'tokens',
+          'unlockedGuns',
+          'selectedGun',
+          'secondaryGun',
+          'stats',
+          'attachments',
+          'grenades',
+          'wins',
+          'matches',
+          'dronesDestroyed',
+          'lastSupplyClaimDate',
+          'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}
